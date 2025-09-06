@@ -1,0 +1,145 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local player = Players.LocalPlayer
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false -- ✅ UI ไม่หายตอนตาย
+
+------------------------------------------------------
+-- 🔹 Intro เต็มหน้าจอ (Thank you)
+------------------------------------------------------
+local introFrame = Instance.new("Frame")
+introFrame.Size = UDim2.new(1, 0, 1, 0) -- เต็มหน้าจอ
+introFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+introFrame.Parent = screenGui
+
+-- Label "Thank you"
+local thankLabel = Instance.new("TextLabel")
+thankLabel.Size = UDim2.new(1, 0, 0.2, 0)
+thankLabel.Position = UDim2.new(0, 0, 0.35, 0)
+thankLabel.BackgroundTransparency = 1
+thankLabel.Text = "Thank you"
+thankLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+thankLabel.TextScaled = true
+thankLabel.Font = Enum.Font.SourceSansBold
+thankLabel.Parent = introFrame
+
+-- ปุ่ม Continue
+local continueBtn = Instance.new("TextButton")
+continueBtn.Size = UDim2.new(0.3, 0, 0.1, 0)
+continueBtn.Position = UDim2.new(0.35, 0, 0.55, 0)
+continueBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+continueBtn.Text = "Continue"
+continueBtn.TextScaled = true
+continueBtn.Parent = introFrame
+
+local continueCorner = Instance.new("UICorner")
+continueCorner.CornerRadius = UDim.new(0, 15)
+continueCorner.Parent = continueBtn
+
+------------------------------------------------------
+-- 🔹 UI Warp
+------------------------------------------------------
+-- ปุ่ม Toggle
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 100, 0, 40)
+toggleBtn.Position = UDim2.new(0.05, 0, 0.1, 0)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+toggleBtn.Text = "UI"
+toggleBtn.TextScaled = true
+toggleBtn.Visible = false -- ❌ ซ่อนจนกว่าจะกด Continue
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 12)
+toggleCorner.Parent = toggleBtn
+
+-- Frame หลัก
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 120)
+frame.Position = UDim2.new(0.5, -125, 1, 0) -- เริ่มอยู่นอกจอ
+frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+frame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 20)
+frameCorner.Parent = frame
+
+-- ช่องกรอกชื่อ
+local nameBox = Instance.new("TextBox")
+nameBox.Size = UDim2.new(0.8, 0, 0, 40)
+nameBox.Position = UDim2.new(0.1, 0, 0.1, 0)
+nameBox.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+nameBox.Text = ""
+nameBox.PlaceholderText = "ใส่ชื่อผู้เล่น"
+nameBox.TextScaled = true
+nameBox.Parent = frame
+
+local nameCorner = Instance.new("UICorner")
+nameCorner.CornerRadius = UDim.new(0, 12)
+nameCorner.Parent = nameBox
+
+-- ปุ่มวาร์ป
+local warpBtn = Instance.new("TextButton")
+warpBtn.Size = UDim2.new(0.6, 0, 0, 40)
+warpBtn.Position = UDim2.new(0.2, 0, 0.6, 0)
+warpBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+warpBtn.Text = "วาร์ป"
+warpBtn.TextScaled = true
+warpBtn.Parent = frame
+
+local warpCorner = Instance.new("UICorner")
+warpCorner.CornerRadius = UDim.new(0, 12)
+warpCorner.Parent = warpBtn
+
+-- ฟังก์ชันวาร์ป
+local function warpToPlayer(targetName)
+	local targetPlayer = Players:FindFirstChild(targetName)
+	if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+		local targetHRP = targetPlayer.Character.HumanoidRootPart
+		if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			player.Character.HumanoidRootPart.CFrame = targetHRP.CFrame * CFrame.new(0, 0, -3)
+		end
+	end
+end
+
+warpBtn.MouseButton1Click:Connect(function()
+	local targetName = nameBox.Text
+	if targetName ~= "" then
+		warpToPlayer(targetName)
+	end
+end)
+
+-- Animation เปิด/ปิด UI
+local isOpen = false
+local openPos = UDim2.new(0.5, -125, 0.5, -60)
+local closePos = UDim2.new(0.5, -125, 1, 0)
+local tweenInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+toggleBtn.MouseButton1Click:Connect(function()
+	isOpen = not isOpen
+	local targetPos = isOpen and openPos or closePos
+	TweenService:Create(frame, tweenInfo, {Position = targetPos}):Play()
+end)
+
+------------------------------------------------------
+-- 🔹 Event ปุ่ม Continue
+------------------------------------------------------
+continueBtn.MouseButton1Click:Connect(function()
+	-- ทำ Animation ให้ Intro เฟดออก
+	local tween = TweenService:Create(introFrame, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 1})
+	tween:Play()
+	
+	-- เฟดตัวหนังสือกับปุ่มออกด้วย
+	TweenService:Create(thankLabel, TweenInfo.new(0.7), {TextTransparency = 1}):Play()
+	TweenService:Create(continueBtn, TweenInfo.new(0.7), {TextTransparency = 1, BackgroundTransparency = 1}):Play()
+
+	-- รอแล้วลบ intro
+	tween.Completed:Wait()
+	introFrame:Destroy()
+
+	-- โชว์ปุ่ม UI Warp
+	toggleBtn.Visible = true
+end)
